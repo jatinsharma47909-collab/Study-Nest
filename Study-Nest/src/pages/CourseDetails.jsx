@@ -1,15 +1,18 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import courses from "../data/courses";
-import { useEffect } from "react";
 
 function CourseDetails() {
   const { id } = useParams();
 
   const course = courses.find((item) => item.id === Number(id));
 
-  // 👇 YAha spread operator use kiya my learning  ke liye oaske anadr jo bhi user
-  //  dekhe vo rahena chaiye aur remove karke hat jana chaiye //
+  const [materials, setMaterials] = useState([]);
+  const [materialError, setMaterialError] = useState("");
+
+  const BASE_URL = "http://localhost:8080";
+
+  // My Learning
   useEffect(() => {
     if (!course) return;
 
@@ -21,7 +24,34 @@ function CourseDetails() {
       localStorage.setItem("myLearning", JSON.stringify(updatedCourses));
     }
   }, [course]);
-  //..end......///
+
+  // Get Subject Wise PDF Materials
+  useEffect(() => {
+    if (!course) return;
+
+    const fetchMaterials = async () => {
+      setMaterials([]);
+      setMaterialError("");
+
+      try {
+        const response = await fetch(
+          `${BASE_URL}/api/materials/subject/${encodeURIComponent(course.name)}`,
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to load study materials");
+        }
+
+        const data = await response.json();
+
+        setMaterials(data);
+      } catch (error) {
+        setMaterialError(error.message);
+      }
+    };
+
+    fetchMaterials();
+  }, [course]);
 
   if (!course) {
     return <h2 className="text-center mt-5">Course Not Found</h2>;
@@ -39,6 +69,7 @@ function CourseDetails() {
             height: "300px",
           }}
         />
+
         <h1 className="text-primary mt-4">Master {course.name} 🚀</h1>
 
         <p>{course.description}</p>
@@ -74,16 +105,47 @@ function CourseDetails() {
                 >
                   Learn More →
                 </Link>
-                <Link
-                  to={`/mcq/${topic.name.toLowerCase().replaceAll(" ", "-")}`}
-                  className="btn btn-outline-primary mt-2 ms-2"
-                >
-                  🧠 MCQ
-                </Link>
               </div>
             </div>
           </div>
         ))}
+      </div>
+
+      {/* Study Material Section */}
+
+      <div className="card shadow border-0 p-4 mt-5">
+        <h2 className="text-center text-primary mb-4">
+          📚 Study Material - PDF Notes
+        </h2>
+
+        {materialError ? (
+          <p className="text-danger text-center">{materialError}</p>
+        ) : materials.length === 0 ? (
+          <p className="text-muted text-center">No study materials available</p>
+        ) : (
+          materials.map((material) => (
+            <div
+              key={material.id}
+              className="d-flex justify-content-between align-items-center border rounded p-3 mb-3"
+            >
+              <div>
+                <h5 className="mb-1">📄 {material.title}</h5>
+
+                <small className="text-muted">
+                  Subject: {material.subject}
+                </small>
+              </div>
+
+              <a
+                href={`${BASE_URL}${material.fileUrl}`}
+                className="btn btn-success"
+                download
+              >
+                ⬇ Download PDF
+              </a>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

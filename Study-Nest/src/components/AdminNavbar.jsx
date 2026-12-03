@@ -5,7 +5,8 @@ function AdminNavbar() {
 
   const logout = () => {
     localStorage.removeItem("loggedInUser");
-    navigate("/login");
+    localStorage.removeItem("userName");
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -20,11 +21,19 @@ function AdminNavbar() {
         </Link>
 
         <Link className="nav-link text-white" to="/admin/users">
-          ManageUsers
+          Manage Users
         </Link>
 
         <Link className="nav-link text-white" to="/admin/material">
           Add Material
+        </Link>
+
+        <Link className="nav-link text-white" to="/admin/mcq">
+          Manage MCQ
+        </Link>
+
+        <Link className="nav-link text-white" to="/admin/scores">
+          Manage Scores
         </Link>
 
         <span className="text-white">Welcome, Admin</span>

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import users from "../data/users";
+import { apiRequest } from "../services/api";
 
 function Login() {
   const {
@@ -13,139 +13,125 @@ function Login() {
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const onSubmit = (data) => {
-    const user = users.find(
-      (user) => user.email === data.email && user.password === data.password,
-    );
+  // CLEAR PREVIOUS LOGIN
+  useEffect(() => {
+    localStorage.removeItem("loggedInUser");
+    localStorage.removeItem("userName");
+  }, []);
 
-    if (!user) {
-      alert("Invalid Email or Password");
-      return;
-    }
+  const onSubmit = async (data) => {
+    try {
+      setLoading(true);
 
-    localStorage.setItem("loggedInUser", JSON.stringify(user));
+      const response = await apiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: data.email,
+          password: data.password,
+        }),
+      });
 
-    if (user.role === "admin") {
-      navigate("/admin/dashboard");
-    } else {
-      navigate("/");
+      if (!response || !response.id) {
+        alert("Invalid Email or Password");
+        return;
+      }
+
+      const role = response.role?.toUpperCase();
+
+      if (role !== "ADMIN" && role !== "USER") {
+        alert("Invalid user role");
+        return;
+      }
+
+      localStorage.setItem("loggedInUser", JSON.stringify(response));
+
+      localStorage.setItem("userName", response.name || "");
+
+      // ADMIN LOGIN
+      if (role === "ADMIN") {
+        navigate("/admin/dashboard", { replace: true });
+      }
+
+      // STUDENT LOGIN
+      else {
+        navigate("/home", { replace: true });
+      }
+    } catch (error) {
+      alert(error.message || "Login failed");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "linear-gradient(135deg, #eef6ff, #f8f5ff)",
-        padding: "60px 20px",
-      }}
-    >
-      <div className="container">
-        <div className="row justify-content-center">
-          <div className="col-md-6 col-lg-5">
-            <div
-              className="card border-0 shadow"
-              style={{
-                borderRadius: "18px",
-                padding: "35px",
-              }}
-            >
-              {/* Heading */}
-              <div className="text-center mb-4">
-                <h1
-                  style={{
-                    color: "#172554",
-                    fontWeight: "700",
-                  }}
-                >
-                  📚 Welcome Back
-                </h1>
+    <div className="container mt-5">
+      <div className="row justify-content-center">
+        <div className="col-md-5">
+          <div className="card shadow p-4">
+            <h2 className="text-center mb-4">Login</h2>
 
-                <p style={{ color: "#64748b" }}>Login to continue learning</p>
+            <form onSubmit={handleSubmit(onSubmit)}>
+              <div className="mb-3">
+                <label className="form-label">Email</label>
+
+                <input
+                  type="email"
+                  className="form-control"
+                  placeholder="Enter email"
+                  {...register("email", {
+                    required: "Email required",
+                  })}
+                />
+
+                {errors.email && (
+                  <small className="text-danger">{errors.email.message}</small>
+                )}
               </div>
 
-              <form onSubmit={handleSubmit(onSubmit)}>
-                {/* Email */}
-                <div className="mb-3">
-                  <label className="form-label fw-bold">Email</label>
+              <div className="mb-3">
+                <label className="form-label">Password</label>
 
+                <div className="input-group">
                   <input
-                    type="text"
+                    type={showPassword ? "text" : "password"}
                     className="form-control"
-                    placeholder="Enter your email"
-                    {...register("email", {
-                      required: "Email is required",
+                    placeholder="Enter password"
+                    {...register("password", {
+                      required: "Password required",
                     })}
                   />
 
-                  {errors.email && (
-                    <small className="text-danger">
-                      {errors.email.message}
-                    </small>
-                  )}
-                </div>
-
-                {/* Password */}
-                <div className="mb-3">
-                  <label className="form-label fw-bold">Password</label>
-
-                  <div
-                    style={{
-                      position: "relative",
-                    }}
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => setShowPassword(!showPassword)}
                   >
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      className="form-control"
-                      placeholder="Enter your password"
-                      style={{
-                        paddingRight: "50px",
-                      }}
-                      {...register("password", {
-                        required: "Password is required",
-                      })}
-                    />
-
-                    {/* Only Eye Icon */}
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      style={{
-                        position: "absolute",
-                        right: "10px",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        border: "none",
-                        background: "transparent",
-                        fontSize: "22px",
-                        cursor: "pointer",
-                        padding: "5px",
-                      }}
-                    >
-                      👁️
-                    </button>
-                  </div>
-
-                  {errors.password && (
-                    <small className="text-danger">
-                      {errors.password.message}
-                    </small>
-                  )}
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
                 </div>
 
-                {/* Login Button */}
-                <button type="submit" className="btn btn-primary w-100 mt-3">
-                  Login
-                </button>
-              </form>
+                {errors.password && (
+                  <small className="text-danger">
+                    {errors.password.message}
+                  </small>
+                )}
+              </div>
 
-              {/* Register */}
-              <p className="text-center mt-4 mb-0">
-                Don't have an account?{" "}
-                <Link to="/register">Create Account</Link>
-              </p>
-            </div>
+              <button
+                type="submit"
+                className="btn btn-primary w-100"
+                disabled={loading}
+              >
+                {loading ? "Please wait..." : "Login"}
+              </button>
+            </form>
+
+            <p className="text-center mt-3">
+              Don't have an account?{" "}
+              <Link to="/register">Create a new account</Link>
+            </p>
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { apiRequest } from "../services/api";
 
 function Profile() {
   const navigate = useNavigate();
@@ -7,16 +8,114 @@ function Profile() {
   const [showComplaint, setShowComplaint] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
 
-  const user = JSON.parse(localStorage.getItem("loggedInUser"));
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  // FEEDBACK STATES
+  const [rating, setRating] = useState("");
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+
+  const user = JSON.parse(localStorage.getItem("loggedInUser") || "null");
 
   const logout = () => {
     localStorage.removeItem("loggedInUser");
+    localStorage.removeItem("userName");
     navigate("/login");
+  };
+
+  // SUBMIT COMPLAINT TO BACKEND
+  const submitComplaint = async () => {
+    if (!subject.trim() || !message.trim()) {
+      alert("Please enter subject and complaint message");
+      return;
+    }
+
+    if (!user || !user.id) {
+      alert("Please login again");
+      navigate("/login");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch("http://localhost:8080/api/complaints", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          userName: user.name,
+          subject: subject,
+          message: message,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Complaint submission failed");
+      }
+
+      alert("Complaint submitted successfully!");
+
+      setSubject("");
+      setMessage("");
+      setShowComplaint(false);
+    } catch (error) {
+      console.error("Complaint Error:", error);
+      alert("Complaint submit nahi hui. Backend check karo.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // SUBMIT FEEDBACK TO BACKEND
+  const submitFeedback = async () => {
+    if (feedbackLoading) return;
+
+    if (!user || !user.id) {
+      alert("Please login again");
+      navigate("/login");
+      return;
+    }
+
+    if (!rating || !feedbackMessage.trim()) {
+      alert("Please select rating and enter feedback");
+      return;
+    }
+
+    setFeedbackLoading(true);
+
+    try {
+      await apiRequest("/feedbacks", {
+        method: "POST",
+        body: JSON.stringify({
+          userId: Number(user.id),
+          userName: user.name,
+          rating: Number(rating),
+          message: feedbackMessage.trim(),
+        }),
+      });
+
+      alert("Feedback submitted successfully!");
+
+      setRating("");
+      setFeedbackMessage("");
+      setShowFeedback(false);
+    } catch (error) {
+      console.error("Feedback Error:", error);
+
+      alert("Feedback submit nahi hua. Backend check karo.");
+    } finally {
+      setFeedbackLoading(false);
+    }
   };
 
   return (
     <div className="container py-5">
-      {/* Profile Header */}
+      {/* PROFILE HEADER */}
       <div
         className="card border-0 shadow-sm mb-4"
         style={{
@@ -42,14 +141,16 @@ function Profile() {
 
             <div>
               <p className="text-muted mb-1">Welcome back 👋</p>
+
               <h2 className="fw-bold mb-1">{user?.name}</h2>
+
               <p className="text-muted mb-0">{user?.email}</p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Progress */}
+      {/* PROGRESS */}
       <div
         className="card border-0 shadow-sm mb-4"
         style={{ borderRadius: "20px" }}
@@ -58,6 +159,7 @@ function Profile() {
           <div className="d-flex justify-content-between align-items-center mb-3">
             <div>
               <h4 className="fw-bold mb-1">📊 My Progress</h4>
+
               <p className="text-muted mb-0">Keep going, you're doing great!</p>
             </div>
 
@@ -66,7 +168,10 @@ function Profile() {
 
           <div
             className="progress"
-            style={{ height: "14px", borderRadius: "10px" }}
+            style={{
+              height: "14px",
+              borderRadius: "10px",
+            }}
           >
             <div
               className="progress-bar"
@@ -79,14 +184,15 @@ function Profile() {
 
           <div className="d-flex justify-content-between mt-3">
             <span className="text-muted">Courses Started</span>
+
             <span className="fw-bold">2 Courses</span>
           </div>
         </div>
       </div>
 
-      {/* Options */}
+      {/* OPTIONS */}
       <div className="row g-4">
-        {/* My Learning */}
+        {/* MY LEARNING */}
         <div className="col-md-6">
           <div
             className="card border-0 shadow-sm h-100"
@@ -114,7 +220,7 @@ function Profile() {
           </div>
         </div>
 
-        {/* Help / Complaint */}
+        {/* HELP / COMPLAINT */}
         <div className="col-md-6">
           <div
             className="card border-0 shadow-sm h-100"
@@ -145,7 +251,7 @@ function Profile() {
           </div>
         </div>
 
-        {/* Feedback */}
+        {/* FEEDBACK */}
         <div className="col-md-6">
           <div
             className="card border-0 shadow-sm h-100"
@@ -176,7 +282,7 @@ function Profile() {
           </div>
         </div>
 
-        {/* Account */}
+        {/* KEEP LEARNING */}
         <div className="col-md-6">
           <div
             className="card border-0 shadow-sm h-100"
@@ -205,7 +311,7 @@ function Profile() {
         </div>
       </div>
 
-      {/* Complaint Form */}
+      {/* COMPLAINT FORM */}
       {showComplaint && (
         <div
           className="card border-0 shadow-sm mt-4"
@@ -217,34 +323,31 @@ function Profile() {
             <input
               type="text"
               className="form-control mb-3"
-              placeholder="Enter your name"
-            />
-
-            <input
-              type="email"
-              className="form-control mb-3"
-              placeholder="Enter your email"
+              placeholder="Enter complaint subject"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
             />
 
             <textarea
               className="form-control mb-3"
               rows="4"
               placeholder="Write your complaint..."
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
             ></textarea>
 
             <button
               className="btn btn-danger rounded-pill px-4"
-              onClick={() => {
-                alert("Complaint submitted successfully!");
-                setShowComplaint(false);
-              }}
+              onClick={submitComplaint}
+              disabled={loading}
             >
-              Submit Complaint
+              {loading ? "Submitting..." : "Submit Complaint"}
             </button>
 
             <button
               className="btn btn-secondary rounded-pill px-4 ms-2"
               onClick={() => setShowComplaint(false)}
+              disabled={loading}
             >
               Cancel
             </button>
@@ -252,7 +355,7 @@ function Profile() {
         </div>
       )}
 
-      {/* Feedback Form */}
+      {/* FEEDBACK FORM */}
       {showFeedback && (
         <div
           className="card border-0 shadow-sm mt-4"
@@ -261,40 +364,57 @@ function Profile() {
           <div className="card-body p-4">
             <h4 className="fw-bold mb-3">⭐ Give Your Feedback</h4>
 
+            {/* STUDENT NAME */}
             <input
               type="text"
               className="form-control mb-3"
-              placeholder="Enter your name"
+              value={user?.name || ""}
+              readOnly
             />
 
-            <select className="form-select mb-3">
-              <option>Select Rating</option>
-              <option>⭐ 1 Star</option>
-              <option>⭐⭐ 2 Stars</option>
-              <option>⭐⭐⭐ 3 Stars</option>
-              <option>⭐⭐⭐⭐ 4 Stars</option>
-              <option>⭐⭐⭐⭐⭐ 5 Stars</option>
+            {/* RATING */}
+            <select
+              className="form-select mb-3"
+              value={rating}
+              onChange={(e) => setRating(e.target.value)}
+              disabled={feedbackLoading}
+            >
+              <option value="">Select Rating</option>
+
+              <option value="1">⭐ 1 Star</option>
+
+              <option value="2">⭐⭐ 2 Stars</option>
+
+              <option value="3">⭐⭐⭐ 3 Stars</option>
+
+              <option value="4">⭐⭐⭐⭐ 4 Stars</option>
+
+              <option value="5">⭐⭐⭐⭐⭐ 5 Stars</option>
             </select>
 
+            {/* FEEDBACK MESSAGE */}
             <textarea
               className="form-control mb-3"
               rows="4"
               placeholder="Write your feedback..."
+              value={feedbackMessage}
+              onChange={(e) => setFeedbackMessage(e.target.value)}
+              maxLength={2000}
+              disabled={feedbackLoading}
             ></textarea>
 
             <button
               className="btn btn-warning rounded-pill px-4"
-              onClick={() => {
-                alert("Feedback submitted successfully!");
-                setShowFeedback(false);
-              }}
+              onClick={submitFeedback}
+              disabled={feedbackLoading}
             >
-              Submit Feedback
+              {feedbackLoading ? "Submitting..." : "Submit Feedback"}
             </button>
 
             <button
               className="btn btn-secondary rounded-pill px-4 ms-2"
               onClick={() => setShowFeedback(false)}
+              disabled={feedbackLoading}
             >
               Cancel
             </button>
@@ -302,7 +422,7 @@ function Profile() {
         </div>
       )}
 
-      {/* Logout */}
+      {/* LOGOUT */}
       <div className="text-center mt-5">
         <button onClick={logout} className="btn btn-danger rounded-pill px-5">
           🚪 Logout

@@ -4,14 +4,18 @@ import "./Home.css";
 import courses from "../data/courses";
 
 function Home() {
+  // GET LOGGED IN STUDENT NAME
+  const user = JSON.parse(localStorage.getItem("loggedInUser") || "null");
+
+  const studentName = user?.name || "Student";
+
   return (
     <div className="home-page">
-     
       <section className="home-banner-section">
         <div className="container">
           <div className="home-banner">
             <div className="banner-content">
-              <p className="banner-welcome">Welcome back, {localStorage.getItem("userName")} !1👋</p>
+              <p className="banner-welcome">Welcome back, {studentName} 👋</p>
 
               <h1>
                 Study Nest <br />

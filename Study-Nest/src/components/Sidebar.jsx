@@ -27,7 +27,7 @@ function Sidebar() {
 
       <div className="d-flex flex-column gap-2">
         <Link
-          to="/"
+          to="/home"
           className="text-decoration-none p-2 rounded"
           style={{ color: "#334155" }}
         >

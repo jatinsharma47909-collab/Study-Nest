@@ -1,16 +1,48 @@
 import { useForm } from "react-hook-form";
+import { Link, useNavigate } from "react-router-dom";
+import { apiRequest } from "../services/api";
 
 function Register() {
+  const navigate = useNavigate();
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm();
 
-  const onSubmit = (data) => {
-    localStorage.setItem("userName", data.name);
+  // REGISTRATION
+  const onSubmit = async (data) => {
+    try {
+      const response = await apiRequest("/auth/register", {
+        method: "POST",
 
-    alert("Registration Successful!");
+        body: JSON.stringify({
+          name: data.name.trim(),
+          email: data.email,
+          password: data.password,
+          phone: data.countryCode + data.mobile,
+          education: data.education,
+          gender: data.gender,
+        }),
+      });
+
+      if (
+        response === "Registration successful" ||
+        response === "Student Registration Successful"
+      ) {
+        localStorage.removeItem("loggedInUser");
+        localStorage.removeItem("userName");
+
+        alert("Registration Successful!");
+
+        navigate("/login", { replace: true });
+      } else {
+        alert(response);
+      }
+    } catch (error) {
+      alert(error.message || "Registration failed");
+    }
   };
 
   return (
@@ -32,7 +64,6 @@ function Register() {
                 backgroundColor: "#ffffff",
               }}
             >
-              {/* Heading */}
               <div className="text-center mb-4">
                 <h1
                   style={{
@@ -55,7 +86,8 @@ function Register() {
               </div>
 
               <form onSubmit={handleSubmit(onSubmit)}>
-                {/* Name */}
+                {/* FULL NAME */}
+
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Full Name</label>
 
@@ -63,16 +95,28 @@ function Register() {
                     type="text"
                     className="form-control"
                     placeholder="Enter your name"
+                    autoComplete="name"
                     style={{
                       padding: "11px",
                       borderRadius: "8px",
                     }}
+                    onInput={(e) => {
+                      e.target.value = e.target.value.replace(
+                        /[^A-Za-z ]/g,
+                        "",
+                      );
+                    }}
                     {...register("name", {
                       required: "Name is required",
-                      minLength: {
-                        value: 2,
-                        message: "Name must be at least 2 characters",
+
+                      pattern: {
+                        value: /^[A-Za-z ]+$/,
+                        message: "Only alphabets and spaces are allowed",
                       },
+
+                      validate: (value) =>
+                        value.replace(/ /g, "").length >= 2 ||
+                        "Name must contain at least 2 letters",
                     })}
                   />
 
@@ -81,7 +125,8 @@ function Register() {
                   )}
                 </div>
 
-                {/* Email */}
+                {/* EMAIL */}
+
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Email</label>
 
@@ -109,7 +154,8 @@ function Register() {
                   )}
                 </div>
 
-                {/* Country + Mobile */}
+                {/* COUNTRY AND MOBILE */}
+
                 <div className="mb-3">
                   <label className="form-label fw-semibold">
                     Mobile Number
@@ -142,6 +188,7 @@ function Register() {
                       type="tel"
                       className="form-control"
                       placeholder="Enter mobile number"
+                      maxLength={10}
                       style={{
                         padding: "11px",
                         borderRadius: "8px",
@@ -169,7 +216,8 @@ function Register() {
                   )}
                 </div>
 
-                {/* Password */}
+                {/* PASSWORD */}
+
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Password</label>
 
@@ -183,21 +231,42 @@ function Register() {
                     }}
                     {...register("password", {
                       required: "Password is required",
+
                       minLength: {
-                        value: 6,
-                        message: "Password must be at least 6 characters",
+                        value: 8,
+                        message: "Password must be at least 8 characters",
+                      },
+
+                      validate: {
+                        uppercase: (value) =>
+                          /[A-Z]/.test(value) ||
+                          "Password must contain at least 1 uppercase letter",
+
+                        number: (value) =>
+                          /[0-9]/.test(value) ||
+                          "Password must contain at least 1 number",
+
+                        specialCharacter: (value) =>
+                          /[^A-Za-z0-9\s]/.test(value) ||
+                          "Password must contain at least 1 special symbol",
                       },
                     })}
                   />
 
+                  <small className="text-muted d-block mt-1">
+                    Minimum 8 characters, 1 uppercase letter, 1 number and 1
+                    special symbol.
+                  </small>
+
                   {errors.password && (
-                    <small className="text-danger">
+                    <small className="text-danger d-block">
                       {errors.password.message}
                     </small>
                   )}
                 </div>
 
-                {/* Education */}
+                {/* EDUCATION */}
+
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Education</label>
 
@@ -229,7 +298,8 @@ function Register() {
                   )}
                 </div>
 
-                {/* Gender */}
+                {/* GENDER */}
+
                 <div className="mb-4">
                   <label className="form-label fw-semibold">Gender</label>
 
@@ -256,10 +326,12 @@ function Register() {
                   )}
                 </div>
 
-                {/* Register Button */}
+                {/* CREATE ACCOUNT BUTTON */}
+
                 <button
                   type="submit"
                   className="btn w-100"
+                  disabled={isSubmitting}
                   style={{
                     padding: "12px",
                     fontSize: "17px",
@@ -270,9 +342,15 @@ function Register() {
                     border: "none",
                   }}
                 >
-                  Create Account
+                  {isSubmitting ? "Please wait..." : "Create Account"}
                 </button>
               </form>
+
+              {/* LOGIN LINK */}
+
+              <p className="text-center mt-3">
+                Already have an account? <Link to="/login">Login</Link>
+              </p>
             </div>
           </div>
         </div>

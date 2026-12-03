@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import Layout from "../components/Layout";
 import AdminLayout from "../components/AdminLayout";
@@ -6,6 +6,7 @@ import ProtectedRoute from "../components/ProtectedRoute";
 
 import Login from "./Login";
 import Register from "./Register";
+import AdminRegister from "./AdminRegister";
 
 import Home from "./Home";
 import Courses from "./Courses";
@@ -24,133 +25,125 @@ import AdminMCQ from "./AdminMCQ";
 import AdminScore from "./AdminScore";
 
 const router = createBrowserRouter([
-  // =========================
+  // DEFAULT LOGIN PAGE
+  {
+    path: "/",
+    element: <Navigate to="/login" replace />,
+  },
+
   // LOGIN
-  // =========================
   {
     path: "/login",
     element: <Login />,
   },
 
-  // =========================
-  // REGISTER
-  // =========================
+  // USER REGISTER
   {
     path: "/register",
     element: <Register />,
   },
 
-  // =========================
-  // USER SIDE
-  // =========================
+  // ADMIN REGISTER
   {
-    path: "/",
-    element: <Layout />,
+    path: "/admin-register",
+    element: <AdminRegister />,
+  },
+
+  // PROTECTED USER ROUTES
+  {
+    element: (
+      <ProtectedRoute role="USER">
+        <Layout />
+      </ProtectedRoute>
+    ),
     children: [
       {
-        index: true,
+        path: "/home",
         element: <Home />,
       },
-
       {
-        path: "courses",
+        path: "/courses",
         element: <Courses />,
       },
-
       {
-        path: "courses/:id",
+        path: "/courses/:id",
         element: <CourseDetails />,
       },
-
       {
-        path: "courses/:id/topic/:topicIndex",
+        path: "/courses/:id/topic/:topicIndex",
         element: <TopicDetails />,
       },
-
       {
-        path: "categories",
+        path: "/categories",
         element: <Categories />,
       },
-
       {
-        path: "about",
+        path: "/about",
         element: <About />,
       },
-
       {
-        path: "my-learning",
+        path: "/my-learning",
         element: <MyLearning />,
       },
-
       {
-        path: "profile",
+        path: "/profile",
         element: <Profile />,
       },
 
+      // MCQ PRACTICE
       {
-        path: "mcq/:topicName",
+        path: "/mcq",
+        element: <MCQ />,
+      },
+
+      // TOPIC WISE MCQ
+      {
+        path: "/mcq/:topicName",
         element: <MCQ />,
       },
     ],
   },
 
-  // =========================
-  // ADMIN SIDE
-  // =========================
+  // PROTECTED ADMIN ROUTES
   {
     path: "/admin",
-    element: <AdminLayout />,
+    element: (
+      <ProtectedRoute role="ADMIN">
+        <AdminLayout />
+      </ProtectedRoute>
+    ),
     children: [
-      // Admin Dashboard
+      {
+        index: true,
+        element: <Navigate to="/admin/dashboard" replace />,
+      },
       {
         path: "dashboard",
-        element: (
-          <ProtectedRoute role="admin">
-            <AdminDashboard />
-          </ProtectedRoute>
-        ),
+        element: <AdminDashboard />,
       },
-
-      // Manage Users
       {
         path: "users",
-        element: (
-          <ProtectedRoute role="admin">
-            <AdminUsers />
-          </ProtectedRoute>
-        ),
+        element: <AdminUsers />,
       },
-
-      // Add Material
       {
         path: "material",
-        element: (
-          <ProtectedRoute role="admin">
-            <AdminMaterial />
-          </ProtectedRoute>
-        ),
+        element: <AdminMaterial />,
       },
-
-      // Manage MCQ Questions
       {
         path: "mcq",
-        element: (
-          <ProtectedRoute role="admin">
-            <AdminMCQ />
-          </ProtectedRoute>
-        ),
+        element: <AdminMCQ />,
       },
-
-      // Manage Scores
       {
         path: "scores",
-        element: (
-          <ProtectedRoute role="admin">
-            <AdminScore />
-          </ProtectedRoute>
-        ),
+        element: <AdminScore />,
       },
     ],
+  },
+
+  // UNKNOWN URL
+  {
+    path: "*",
+    element: <Navigate to="/login" replace />,
   },
 ]);
 
