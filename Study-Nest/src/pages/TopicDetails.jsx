@@ -11,8 +11,25 @@ function TopicDetails() {
 
   const topic = course?.topics[Number(topicIndex)];
 
+  const user = JSON.parse(localStorage.getItem("loggedInUser") || "null");
+
+  const progressKey = `learningProgress_${user?.id}`;
+
   const [selectedTopic, setSelectedTopic] = useState("");
   const [materials, setMaterials] = useState([]);
+
+  // STUDENT PROGRESS
+  const [completedTopics, setCompletedTopics] = useState(() => {
+    if (!user?.id) return [];
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(progressKey) || "[]");
+
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
 
   const BASE_URL = "http://localhost:8080";
 
@@ -31,15 +48,79 @@ function TopicDetails() {
       .catch(console.error);
   }, [topic]);
 
+  // TOPIC UNIQUE ID
+  const getTopicKey = (subtopic) => {
+    return JSON.stringify([Number(id), Number(topicIndex), subtopic]);
+  };
+
+  // CHECK COMPLETED TOPIC
+  const isCompleted = (subtopic) => {
+    return completedTopics.includes(getTopicKey(subtopic));
+  };
+
+  // MARK TOPIC AS COMPLETED
+  const markAsCompleted = () => {
+    if (!user?.id) {
+      alert("Please login again");
+      return;
+    }
+
+    if (!selectedTopic || !notes) return;
+
+    const topicKey = getTopicKey(selectedTopic);
+
+    if (completedTopics.includes(topicKey)) {
+      return;
+    }
+
+    const updatedTopics = [...completedTopics, topicKey];
+
+    localStorage.setItem(progressKey, JSON.stringify(updatedTopics));
+
+    setCompletedTopics(updatedTopics);
+
+    alert("Topic completed successfully!");
+  };
+
   if (!course || !topic) {
     return <h2>Topic Not Found</h2>;
   }
 
   const notes = studyNotes[topic.name]?.[selectedTopic];
 
+  // SUBJECT PROGRESS
+  const totalTopics = topic.subtopics.length;
+
+  const completedCount = topic.subtopics.filter((subtopic) =>
+    isCompleted(subtopic),
+  ).length;
+
+  const progress =
+    totalTopics > 0 ? Math.round((completedCount / totalTopics) * 100) : 0;
+
   return (
     <div className="container mt-5">
       <h1 className="text-center mb-4">{topic.name}</h1>
+
+      {/* LEARNING PROGRESS */}
+      <div className="card shadow-sm p-3 mb-4">
+        <div className="d-flex justify-content-between mb-2">
+          <strong>Learning Progress</strong>
+
+          <strong className="text-primary">{progress}%</strong>
+        </div>
+
+        <div className="progress" style={{ height: "12px" }}>
+          <div
+            className="progress-bar bg-success"
+            style={{ width: `${progress}%` }}
+          ></div>
+        </div>
+
+        <small className="text-muted mt-2">
+          {completedCount} of {totalTopics} Topics Completed
+        </small>
+      </div>
 
       {!selectedTopic ? (
         <div className="row">
@@ -49,11 +130,15 @@ function TopicDetails() {
                 <div className="card-body text-center">
                   <h4>{subtopic}</h4>
 
+                  {isCompleted(subtopic) && (
+                    <p className="text-success fw-bold">✓ Completed</p>
+                  )}
+
                   <button
                     className="btn btn-primary"
                     onClick={() => setSelectedTopic(subtopic)}
                   >
-                    Learn Now
+                    {isCompleted(subtopic) ? "Read Again" : "Learn Now"}
                   </button>
                 </div>
               </div>
@@ -79,6 +164,7 @@ function TopicDetails() {
               <p>{notes.definition}</p>
 
               <h3>Uses</h3>
+
               <ul>
                 {notes.uses.map((use, index) => (
                   <li key={index}>{use}</li>
@@ -118,6 +204,21 @@ function TopicDetails() {
               </a>
             </div>
           ))}
+
+          {/* MARK AS COMPLETED */}
+          {notes && (
+            <div className="text-center mt-4">
+              <button
+                className="btn btn-success px-5"
+                onClick={markAsCompleted}
+                disabled={isCompleted(selectedTopic)}
+              >
+                {isCompleted(selectedTopic)
+                  ? "✓ Topic Completed"
+                  : "Mark as Completed"}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

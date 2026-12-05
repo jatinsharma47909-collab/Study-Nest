@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { apiRequest } from "../services/api";
+import courses from "../data/courses";
 
 function Profile() {
   const navigate = useNavigate();
@@ -19,6 +20,57 @@ function Profile() {
 
   const user = JSON.parse(localStorage.getItem("loggedInUser") || "null");
 
+  // STUDENT LEARNING PROGRESS
+  const progressKey = `learningProgress_${user?.id}`;
+
+  let completedTopics = [];
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressKey) || "[]");
+
+    completedTopics = user?.id && Array.isArray(saved) ? saved : [];
+  } catch {
+    completedTopics = [];
+  }
+
+  const completedSet = new Set(completedTopics);
+
+  // CALCULATE ACTUAL PROGRESS
+  let totalTopics = 0;
+  let completedCount = 0;
+  let coursesStarted = 0;
+
+  courses.forEach((course) => {
+    let courseTotal = 0;
+    let courseCompleted = 0;
+
+    course.topics.forEach((topic, topicIndex) => {
+      (topic.subtopics || []).forEach((subtopic) => {
+        courseTotal++;
+
+        const topicKey = JSON.stringify([
+          Number(course.id),
+          topicIndex,
+          subtopic,
+        ]);
+
+        if (completedSet.has(topicKey)) {
+          courseCompleted++;
+        }
+      });
+    });
+
+    if (courseCompleted > 0) {
+      coursesStarted++;
+      totalTopics += courseTotal;
+      completedCount += courseCompleted;
+    }
+  });
+
+  const progress =
+    totalTopics > 0 ? Math.floor((completedCount / totalTopics) * 100) : 0;
+
+  // LOGOUT
   const logout = () => {
     localStorage.removeItem("loggedInUser");
     localStorage.removeItem("userName");
@@ -150,7 +202,7 @@ function Profile() {
         </div>
       </div>
 
-      {/* PROGRESS */}
+      {/* DYNAMIC PROGRESS */}
       <div
         className="card border-0 shadow-sm mb-4"
         style={{ borderRadius: "20px" }}
@@ -163,7 +215,7 @@ function Profile() {
               <p className="text-muted mb-0">Keep going, you're doing great!</p>
             </div>
 
-            <h3 className="fw-bold text-primary">50%</h3>
+            <h3 className="fw-bold text-primary">{progress}%</h3>
           </div>
 
           <div
@@ -176,8 +228,9 @@ function Profile() {
             <div
               className="progress-bar"
               style={{
-                width: "50%",
+                width: `${progress}%`,
                 borderRadius: "10px",
+                transition: "width 0.5s ease",
               }}
             ></div>
           </div>
@@ -185,7 +238,17 @@ function Profile() {
           <div className="d-flex justify-content-between mt-3">
             <span className="text-muted">Courses Started</span>
 
-            <span className="fw-bold">2 Courses</span>
+            <span className="fw-bold">
+              {coursesStarted} {coursesStarted === 1 ? "Course" : "Courses"}
+            </span>
+          </div>
+
+          <div className="d-flex justify-content-between mt-2">
+            <span className="text-muted">Topics Completed</span>
+
+            <span className="fw-bold text-success">
+              {completedCount} / {totalTopics}
+            </span>
           </div>
         </div>
       </div>
@@ -364,7 +427,6 @@ function Profile() {
           <div className="card-body p-4">
             <h4 className="fw-bold mb-3">⭐ Give Your Feedback</h4>
 
-            {/* STUDENT NAME */}
             <input
               type="text"
               className="form-control mb-3"
@@ -372,7 +434,6 @@ function Profile() {
               readOnly
             />
 
-            {/* RATING */}
             <select
               className="form-select mb-3"
               value={rating}
@@ -380,19 +441,13 @@ function Profile() {
               disabled={feedbackLoading}
             >
               <option value="">Select Rating</option>
-
               <option value="1">⭐ 1 Star</option>
-
               <option value="2">⭐⭐ 2 Stars</option>
-
               <option value="3">⭐⭐⭐ 3 Stars</option>
-
               <option value="4">⭐⭐⭐⭐ 4 Stars</option>
-
               <option value="5">⭐⭐⭐⭐⭐ 5 Stars</option>
             </select>
 
-            {/* FEEDBACK MESSAGE */}
             <textarea
               className="form-control mb-3"
               rows="4"
